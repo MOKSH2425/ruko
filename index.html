@@ -1,0 +1,62 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ruko: check a suspicious message before you pay</title>
+<meta name="description" content="Free, private scam checker for messages, links and UPI QR codes.">
+<meta name="theme-color" content="#1b1f5e"><link rel="manifest" href="manifest.json"><link rel="icon" href="icon-192.png">
+<link href="https://fonts.googleapis.com/css2?family=Anek+Latin:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#1b1f5e;--bg:#eef0fb;--card:#fff;--stop:#d7263d;--wait:#ffb627;--none:#3d5a80}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 'Anek Latin',system-ui,sans-serif}
+main{max-width:640px;margin:auto;padding:24px 18px 56px}
+h1{font-size:clamp(2.4rem,10vw,3.8rem);line-height:1;font-weight:800;margin:24px 0 10px}
+.logo{display:flex;gap:10px;align-items:center;font-weight:800;font-size:1.3rem}.logo img{width:34px}
+textarea{width:100%;min-height:150px;padding:16px;font:inherit;color:inherit;background:var(--card);border:3px solid var(--ink);border-radius:18px}
+button,.btn{font:600 1rem 'Anek Latin',system-ui;padding:12px 18px;border-radius:99px;border:2px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;text-decoration:none;display:inline-block}
+.main{background:var(--ink);color:#fff}.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+:focus-visible{outline:3px solid var(--wait);outline-offset:2px}
+#result{margin-top:24px;border-radius:24px;overflow:hidden;background:var(--card)}
+#head{padding:28px 22px;color:#fff;background:var(--none)}#head h2{margin:0;font-size:2.4rem;line-height:1.05}
+.stop #head{background:var(--stop)}.wait #head{background:var(--wait);color:var(--ink)}
+#body{padding:6px 22px 20px}li{margin:12px 0}
+details{border-top:2px solid #c9cdea;padding:14px 0}summary{font-weight:600;cursor:pointer}
+</style></head><body><main>
+<div class="logo"><img src="icon-192.png" alt="">Ruko</div>
+<h1>Stop. Check it before you pay.</h1>
+<p>Paste a message, link or UPI request. It is checked on your device and never uploaded.</p>
+<label for="in">Suspicious message</label>
+<textarea id="in" placeholder="Your KYC will expire today. Click…"></textarea>
+<div class="row"><button class="main" id="check">Check message</button><button id="paste">Paste</button><label class="btn" tabindex="0" id="qrb">Read a QR image<input type="file" id="qr" accept="image/*" hidden></label><button id="demo">Try an example</button><button id="clear">Clear</button></div>
+<p id="note" role="status"></p>
+<section id="result" hidden aria-live="polite"><div id="head"><h2 id="verdict"></h2><div id="score"></div></div>
+<div id="body"><ul id="list"></ul><p id="next"></p><div class="row"><button class="main" id="share">Warn my family</button><a class="btn" href="tel:1930">Call 1930</a></div></div></section>
+<h2>Already lost money?</h2>
+<p>Act now: call <a href="tel:1930">1930</a>, tell your bank to freeze the payment, then file at <a href="https://cybercrime.gov.in">cybercrime.gov.in</a>. Keep screenshots and transaction IDs.</p>
+<details><summary>Someone on a video call says you are under arrest</summary><p>Hang up. It is a scam. No agency arrests anyone on a video call.</p></details>
+<details><summary>Someone says to scan a QR to get money</summary><p>Don't. Receiving money needs no scan and no PIN.</p></details>
+<details><summary>What Ruko cannot do</summary><p>It looks for known warning patterns, mostly in English. It can miss new scams and flag real messages. No result means a message is safe.</p></details>
+</main><script src="engine.js"></script><script>
+const $=id=>document.getElementById(id);let last;
+const T={stop:"Stop. This looks like a scam.",wait:"Wait. Check this first.",none:"No known warning signs found."};
+function run(){
+ const v=$("in").value.trim();if(!v){$("note").textContent="Paste a message first.";return}
+ $("note").textContent="";last=analyze(v);const r=$("result");r.hidden=false;r.className=last.level;
+ $("verdict").textContent=T[last.level];$("score").textContent="Risk score "+last.score+" out of 100";
+ $("list").replaceChildren(...last.found.map(f=>{const li=document.createElement("li"),b=document.createElement("b");b.textContent=f.title;li.append(b,document.createElement("br"),f.why);return li}));
+ $("next").textContent=(last.pay?"Payee: "+last.pay.name+" ("+last.pay.id+"). The name is typed by whoever made the code. ":"")+(last.level=="none"?"This does not prove it is safe. Confirm with the sender through a number you already trust.":"Don't click, pay or reply. Confirm through an official number you find yourself.");
+ r.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
+}
+$("check").onclick=run;
+$("clear").onclick=()=>{$("in").value="";$("result").hidden=true;$("note").textContent=""};
+$("demo").onclick=()=>{$("in").value="Dear customer, your SBI KYC will expire today. Update immediately at http://sbi-kyc-update.top and share OTP with our officer.";run()};
+$("paste").onclick=async()=>{try{$("in").value=await navigator.clipboard.readText();run()}catch(e){$("note").textContent="Clipboard is blocked. Long-press the box and choose Paste."}};
+$("qrb").onkeydown=e=>{if(e.key=="Enter")$("qr").click()};
+$("qr").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;
+ try{if(!("BarcodeDetector"in window))throw 0;const c=await new BarcodeDetector({formats:["qr_code"]}).detect(await createImageBitmap(f));
+ if(!c.length){$("note").textContent="No QR code found. Try a sharper, closer image.";return}$("in").value=c[0].rawValue;run()}
+ catch(x){$("note").textContent="This browser can't read QR images. Try Chrome on Android."}};
+$("share").onclick=async()=>{const text=(last.level=="none"?"Please verify messages before paying. ":"Scam warning. Signs found: "+last.found.map(f=>f.title).join(", ")+". Don't click or pay. ")+"Check yours: "+location.origin+location.pathname;
+ try{if(navigator.share)await navigator.share({text});else{await navigator.clipboard.writeText(text);$("note").textContent="Warning copied. Paste it into your family group."}}catch(e){}};
+const p=new URLSearchParams(location.search),s=["title","text","url"].map(k=>p.get(k)).filter(Boolean).join("\n");
+if(s){$("in").value=s;history.replaceState(null,"",location.pathname);run()}
+if("serviceWorker"in navigator)navigator.serviceWorker.register("sw.js");
+</script></body></html>

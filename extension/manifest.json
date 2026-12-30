@@ -1,0 +1,5 @@
+{"manifest_version":3,"name":"Ruko: check before you click","version":"1.0.0","description":"Select text to check for scam signs and find fact-checks. English, Hindi, Gujarati.",
+"permissions":["contextMenus","storage"],"host_permissions":["https://factchecktools.googleapis.com/*"],
+"icons":{"192":"icon-192.png"},"action":{"default_title":"Ruko settings"},"options_page":"options.html",
+"background":{"service_worker":"background.js"},
+"content_scripts":[{"matches":["<all_urls>"],"js":["engine.js","content.js"]}]}
